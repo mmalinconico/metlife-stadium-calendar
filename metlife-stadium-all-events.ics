@@ -9,19 +9,6 @@ X-WR-CALDESC:All legitimate public events at MetLife Stadium.
 REFRESH-INTERVAL;VALUE=DURATION:P1D
 X-PUBLISHED-TTL:P1D
 BEGIN:VEVENT
-UID:metlife-all-k7vGF_pMdJLcC@github-calendar
-DTSTAMP:20260905T120000Z
-SUMMARY:2026 NJSIAA MetLife Stadium High School Football
-LOCATION:MetLife Stadium
-DESCRIPTION:MetLife Stadium event.\n\nCategory: Sports / Football / High Sc
- hool.\n\nSource: https://www.ticketmaster.com/2026-njsiaa-metlife-stadium-
- high-school-east-rutherford-new-jersey-11-28-2026/event/0000656DC399FB4E
-URL:https://www.ticketmaster.com/2026-njsiaa-metlife-stadium-high-school-ea
- st-rutherford-new-jersey-11-28-2026/event/0000656DC399FB4E
-DTSTART:20261128T150000Z
-DTEND:20261129T030000Z
-END:VEVENT
-BEGIN:VEVENT
 UID:metlife-all-k7vGF_pMdERcb@github-calendar
 DTSTAMP:20260905T120000Z
 SUMMARY:2026 NJSIAA MetLife Stadium High School Football
