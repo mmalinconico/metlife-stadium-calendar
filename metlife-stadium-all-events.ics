@@ -216,4 +216,17 @@ URL:https://www.ticketmaster.com/u2-the-greatest-show-on-earth-east-rutherf
 DTSTART:20270828T233000Z
 DTEND:20270829T030000Z
 END:VEVENT
+BEGIN:VEVENT
+UID:metlife-all-k7vGF_9J014T1@github-calendar
+DTSTAMP:20260905T120000Z
+SUMMARY:U2: The Greatest Show on Earth World Tour
+LOCATION:MetLife Stadium
+DESCRIPTION:MetLife Stadium event.\n\nCategory: Music / Rock / Pop.\n\nSour
+ ce: https://www.ticketmaster.com/u2-the-greatest-show-on-earth-east-ruther
+ ford-new-jersey-08-30-2027/event/00006579A4295FCA
+URL:https://www.ticketmaster.com/u2-the-greatest-show-on-earth-east-rutherf
+ ord-new-jersey-08-30-2027/event/00006579A4295FCA
+DTSTART:20270830T233000Z
+DTEND:20270831T030000Z
+END:VEVENT
 END:VCALENDAR
