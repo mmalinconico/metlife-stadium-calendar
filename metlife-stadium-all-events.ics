@@ -9,19 +9,6 @@ X-WR-CALDESC:All legitimate public events at MetLife Stadium.
 REFRESH-INTERVAL;VALUE=DURATION:P1D
 X-PUBLISHED-TTL:P1D
 BEGIN:VEVENT
-UID:metlife-all-k7vGF_a6ezmvd@github-calendar
-DTSTAMP:20260905T120000Z
-SUMMARY:San Francisco 49ers @ New York Giants
-LOCATION:MetLife Stadium
-DESCRIPTION:MetLife Stadium event.\n\nCategory: Sports / Football / NFL.\n\
- nSource: https://www.ticketmaster.com/new-york-giants-vs-san-francisco-eas
- t-rutherford-new-jersey-12-06-2026/event/00006491C2E2E043
-URL:https://www.ticketmaster.com/new-york-giants-vs-san-francisco-east-ruth
- erford-new-jersey-12-06-2026/event/00006491C2E2E043
-DTSTART:20261206T180000Z
-DTEND:20261206T210000Z
-END:VEVENT
-BEGIN:VEVENT
 UID:metlife-all-k7vGF_8K8oPjT@github-calendar
 DTSTAMP:20260905T120000Z
 SUMMARY:Navy Midshipmen Football @ Army Black Knights Football
