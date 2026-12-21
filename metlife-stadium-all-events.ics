@@ -9,19 +9,6 @@ X-WR-CALDESC:All legitimate public events at MetLife Stadium.
 REFRESH-INTERVAL;VALUE=DURATION:P1D
 X-PUBLISHED-TTL:P1D
 BEGIN:VEVENT
-UID:metlife-all-k7vGF_FN-PZB_@github-calendar
-DTSTAMP:20260905T120000Z
-SUMMARY:Denver Broncos @ New York Jets
-LOCATION:MetLife Stadium
-DESCRIPTION:MetLife Stadium event.\n\nCategory: Sports / Football / NFL.\n\
- nSource: https://www.ticketmaster.com/new-york-jets-v-denver-broncos-east-
- rutherford-new-jersey-12-13-2026/event/00006488E1940E99
-URL:https://www.ticketmaster.com/new-york-jets-v-denver-broncos-east-ruther
- ford-new-jersey-12-13-2026/event/00006488E1940E99
-DTSTART:20261213T180000Z
-DTEND:20261213T210000Z
-END:VEVENT
-BEGIN:VEVENT
 UID:metlife-all-k7vGF_a6eRmZe@github-calendar
 DTSTAMP:20260905T120000Z
 SUMMARY:Cleveland Browns @ New York Giants
