@@ -8,6 +8,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import monster_jam
+
 
 INPUT_FILE = Path("events.json")
 
@@ -42,6 +44,7 @@ NJSIAA_2026_CHAMPIONSHIP_WINDOWS = {
 DEFAULT_EVENT_DURATION_HOURS = 4
 CONCERT_END_HOUR = 23
 RETENTION_DAYS = 7
+MONSTER_JAM_PREFIX = "monsterjam-"
 # A temporary Ticketmaster omission may not erase a future event immediately.
 MISSING_UPCOMING_GRACE_HOURS = 48
 
@@ -900,6 +903,9 @@ def build_event_lines(event, all_events=False):
 
     event_url = event.get("url")
 
+    if event.get("ticketmaster_id"):
+        lines.append("X-METLIFE-TICKETMASTER-ID:" + escape_ics_text(event["ticketmaster_id"]))
+
     if event_url:
         lines.append(
             f"URL:{escape_ics_text(event_url)}"
@@ -1360,6 +1366,123 @@ def bootstrap_events_for_today(
     return active
 
 
+def match_performances(current, candidates):
+    """One-to-one by Ticketmaster ID, then closest start on the same local day."""
+    pairs = []
+    for i, show in enumerate(current):
+        for j, other in enumerate(candidates):
+            same_id = show.get("id") and show["id"] == other.get("id")
+            if not same_id and event_local_date(show) != event_local_date(other):
+                continue
+            distance = abs(event_sort_datetime(show) - event_sort_datetime(other))
+            pairs.append((not same_id, distance, i, j))
+
+    matches = {}
+    for _, _, i, j in sorted(pairs):
+        if i not in matches and j not in matches.values():
+            matches[i] = j
+    return matches
+
+
+def published_monster_jam(path):
+    """Recover performance identities from All Events, including source handoffs."""
+    previous = []
+    for block in read_existing_event_blocks(path):
+        uid = get_property_value(block, "UID") or ""
+        if not uid.startswith("metlife-all-" + MONSTER_JAM_PREFIX):
+            continue
+        start = existing_event_start(block)
+        if start:
+            previous.append({
+                "id": get_property_value(block, "X-METLIFE-TICKETMASTER-ID"),
+                "key": uid.removeprefix("metlife-all-").removesuffix("@github-calendar"),
+                "url": get_property_value(block, "URL") or "",
+                "start": {
+                    "localDate": start["local_date"].isoformat(),
+                    "dateTime": None if start["all_day"] else start["datetime"].isoformat(),
+                },
+            })
+    return previous
+
+
+def merge_monster_jam(events, supplemental, previous):
+    """Ticketmaster owns matching shows, including explicit cancellations."""
+    other = []
+    listings = []
+    for event in events:
+        if (not monster_jam.is_monster_jam(event)
+                or normalized_name((event.get("venue") or {}).get("name") or "") != "metlife stadium"
+                or not event_local_date(event)):
+            other.append(event)
+        elif not monster_jam.is_extra(event):
+            listings.append(event)
+
+    # Don't let a second ticket product at the identical time create a show.
+    by_time = {}
+    for event in sorted(listings, key=should_skip_event):
+        by_time.setdefault(event_sort_datetime(event), event)
+    shows = list(by_time.values())
+    # A known Ticketmaster ID may move before the other schedule catches up.
+    # The stable key still holds the original date on later update runs.
+    current_dates = {show["id"]: event_local_date(show) for show in shows}
+    for old in previous:
+        new_day = current_dates.get(old["id"])
+        if not new_day:
+            continue
+        original = old["key"].removeprefix(MONSTER_JAM_PREFIX).split("-")[0]
+        if original != new_day.strftime("%Y%m%d"):
+            stale = [s for s in supplemental if event_local_date(s).strftime("%Y%m%d") == original]
+            if len(stale) == 1 and event_local_date(stale[0]) not in current_dates.values():
+                supplemental = [s for s in supplemental if s != stale[0]]
+    matched = match_performances(shows, supplemental)
+    for i, j in matched.items():
+        start = shows[i]["start"]
+        if not start.get("dateTime") or start.get("timeTBA") or start.get("noSpecificTime"):
+            shows[i] = dict(shows[i], start=supplemental[j]["start"])
+    shows.extend(show for j, show in enumerate(supplemental) if j not in matched.values())
+
+    # Match the old slots before allocating new ones. A new early performance
+    # must not steal the UID of an existing evening performance.
+    shows.sort(key=event_sort_datetime)
+    prior = match_performances(shows, previous)
+    used = {entry["key"] for entry in previous}
+    for i, show in enumerate(shows):
+        if i in prior:
+            old = previous[prior[i]]
+            key = old["key"]
+            if (not show["start"].get("dateTime") and old["start"].get("dateTime")
+                    and event_local_date(show) == event_local_date(old)):
+                show = dict(show, start=old["start"])
+        else:
+            prefix = f"{MONSTER_JAM_PREFIX}{event_local_date(show):%Y%m%d}-"
+            slot = 1
+            while f"{prefix}{slot}" in used:
+                slot += 1
+            key = f"{prefix}{slot}"
+            used.add(key)
+        other.append(dict(show, id=key, ticketmaster_id=show.get("id")))
+    return other
+
+
+def add_monster_jam(events, previous_path, cutoff):
+    previous = published_monster_jam(previous_path)
+    supplemental, source = monster_jam.checked_shows(cutoff)
+    if source == "backup":
+        # A day-only backup must not erase a published official start or
+        # collapse two confirmed performances into one.
+        confirmed = [
+            monster_jam.show(event_local_date(old), old["url"], event_sort_datetime(old))
+            for old in previous
+            if old["url"].startswith(monster_jam.SITE + "/")
+            and old["start"].get("dateTime") and event_local_date(old) >= cutoff
+        ]
+        matched = match_performances(confirmed, supplemental)
+        supplemental = confirmed + [
+            show for j, show in enumerate(supplemental) if j not in matched.values()
+        ]
+    return merge_monster_jam(events, supplemental, previous), source == "unavailable"
+
+
 def generate_feed(
     events,
     output_file,
@@ -1367,6 +1490,7 @@ def generate_feed(
     calendar_description,
     all_events,
     nfl_playoff_dates,
+    monster_jam_unavailable=False,
 ):
     # Read the existing file before overwriting it so recently completed
     # events can survive Ticketmaster removing them from its API results.
@@ -1519,6 +1643,12 @@ def generate_feed(
         if should_retain_existing_event(block, now_local, cutoff_date):
             preserved_block = block
             retained_count += 1
+        elif (monster_jam_unavailable
+              and uid.startswith(("metlife-" + MONSTER_JAM_PREFIX, "metlife-all-" + MONSTER_JAM_PREFIX))
+              and existing_event_sort_datetime(block) > now_local):
+            # An unreadable schedule is not evidence that a performance was removed.
+            preserved_block = block
+            temporarily_missing_count += 1
         else:
             preserved_block = retain_temporarily_missing_upcoming(
                 block, now_local
@@ -1620,6 +1750,9 @@ def main():
             fetch_nfl_playoff_dates()
         )
 
+        cutoff = datetime.now(LOCAL_TIMEZONE).date() - timedelta(days=RETENTION_DAYS)
+        events, unavailable = add_monster_jam(events, ALL_EVENTS_OUTPUT_FILE, cutoff)
+
         generate_feed(
             events=events,
             output_file=STANDARD_OUTPUT_FILE,
@@ -1627,6 +1760,7 @@ def main():
             calendar_description=STANDARD_CALENDAR_DESCRIPTION,
             all_events=False,
             nfl_playoff_dates=nfl_playoff_dates,
+            monster_jam_unavailable=unavailable,
         )
 
         generate_feed(
@@ -1636,6 +1770,7 @@ def main():
             calendar_description=ALL_EVENTS_CALENDAR_DESCRIPTION,
             all_events=True,
             nfl_playoff_dates=nfl_playoff_dates,
+            monster_jam_unavailable=unavailable,
         )
 
         print()

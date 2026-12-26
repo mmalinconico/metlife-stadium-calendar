@@ -28,9 +28,12 @@ def validate_source(payload, previous_all_feed):
             ):
                 uid = calendar.get_property_value(block, "UID")
                 if uid and uid.startswith("metlife-all-"):
-                    previous.append(
-                        uid.removeprefix("metlife-all-").removesuffix("@github-calendar")
-                    )
+                    event_id = uid.removeprefix("metlife-all-").removesuffix("@github-calendar")
+                    if event_id.startswith(calendar.MONSTER_JAM_PREFIX):
+                        # Official-only performances aren't part of Ticketmaster's inventory.
+                        event_id = calendar.get_property_value(block, "X-METLIFE-TICKETMASTER-ID")
+                    if event_id:
+                        previous.append(event_id)
 
     known = set(ids)
     missing = [eid for eid in previous if eid not in known]

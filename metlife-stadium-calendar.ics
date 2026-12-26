@@ -49,6 +49,19 @@ DTSTART:20270417T223000Z
 DTEND:20270418T013000Z
 END:VEVENT
 BEGIN:VEVENT
+UID:metlife-monsterjam-20270424-1@github-calendar
+DTSTAMP:20260905T120000Z
+SUMMARY:Monster Jam
+LOCATION:MetLife Stadium
+DESCRIPTION:MetLife Stadium event.\n\nCategory: Sports / Motorsports/Racing
+ .\n\nSource: https://www.monsterjam.com/en-us/events/east-rutherford-nj/ap
+ r-24-2027-apr-24-2027/
+URL:https://www.monsterjam.com/en-us/events/east-rutherford-nj/apr-24-2027-
+ apr-24-2027/
+DTSTART:20270424T210000Z
+DTEND:20270425T000000Z
+END:VEVENT
+BEGIN:VEVENT
 UID:metlife-k7vGF_fSxRnwp@github-calendar
 DTSTAMP:20260905T120000Z
 SUMMARY:Zach Bryan

@@ -7,6 +7,8 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+import monster_jam
+
 
 API_BASE = "https://app.ticketmaster.com/discovery/v2"
 VENUE_NAME = "MetLife Stadium"
@@ -303,6 +305,9 @@ def exclusion_reason(event):
 
     name = event.get("name", "").strip()
     lower_name = " ".join(name.casefold().split())
+
+    if monster_jam.is_extra(event):
+        return "Monster Jam add-on"
 
     # Ticketmaster sometimes creates separate suite-ticket listings
     # for an otherwise legitimate event.
