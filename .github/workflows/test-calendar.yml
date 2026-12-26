@@ -32,17 +32,18 @@ jobs:
       - name: Validate existing published ICS snapshots
         run: python validate_ics.py
 
-      - name: Verify the schedule as rendered in Chrome
+      - name: Verify the independent Monster Jam iCalendar feed
         run: |
           python - <<'PY'
-          import subprocess, re, monster_jam as mj
-          from datetime import date
-          def rendered(session, url):
-              p = subprocess.run(["google-chrome", "--headless", "--disable-dev-shm-usage", "--dump-dom", "--timeout=15000", url], capture_output=True, text=True, timeout=40)
-              title = re.search("<title[^>]*>(.*?)</title>",p.stdout,re.S)
-              print("Rendered page",url,p.returncode,len(p.stdout),repr(title[1][:100]) if title else p.stderr[:180])
-              return p.stdout
-          mj.download = rendered
-          shows=mj.fetch_shows(date.today())
-          print("MetLife show starts", [s["start"] for s in shows])
+          import requests, re
+          url="https://www.greenflagtv.com/calendars/monster-jam.ics"
+          r=requests.get(url, headers={"User-Agent":"metlife-stadium-calendar/1.0 (GitHub Actions)"}, timeout=20)
+          print("Calendar response",r.status_code,r.headers.get("Content-Type"),len(r.content))
+          if r.ok:
+              body = re.sub(r"\r?\n[ \t]", "", r.content.decode("utf-8-sig"))
+              blocks = re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", body, flags=re.S)
+              print("Calendar header",repr(body[:body.find("BEGIN:VEVENT")][:450]))
+              print("Performances",len(blocks))
+              print("NJ rows", [block[:1450] for block in blocks if 'metlife stadium' in block.lower() or 'east rutherford' in block.lower()][:2])
+              print("Timed example", next((repr(block[:1000]) for block in blocks if "T" in re.search(r"DTSTART[^\n]+",block).group(0)[9:] and 'TBD' not in block),""))
           PY
