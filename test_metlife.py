@@ -346,7 +346,8 @@ class MonsterJamSchedule(unittest.TestCase):
             mj.backup_shows(self.BACKUP[:-22], self.cutoff)
 
     def test_official_failure_uses_backup_then_protects_against_both_failures(self):
-        with mock.patch.object(mj, "download", side_effect=[ValueError("403"), self.BACKUP]):
+        with mock.patch.object(mj, "download", side_effect=[ValueError("403"), self.BACKUP]), \
+                mock.patch("builtins.print"):
             shows, source = mj.checked_shows(self.cutoff)
         self.assertEqual(source, "backup")
         self.assertEqual(len(shows), 1)

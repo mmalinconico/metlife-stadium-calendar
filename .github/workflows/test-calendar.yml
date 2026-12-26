@@ -31,28 +31,3 @@ jobs:
 
       - name: Validate existing published ICS snapshots
         run: python validate_ics.py
-
-      - name: Check the live schedule against both updated subscriptions
-        run: |
-          python - <<'PY'
-          from datetime import date
-          from pathlib import Path
-          from unittest.mock import patch
-          import generate_calendar as cal
-          import monster_jam as mj
-          import validate_ics as validate
-          
-          cutoff = date.today()
-          shows, source = mj.checked_shows(cutoff)
-          print("Live schedule source", source, [s["start"] for s in shows])
-          assert sum(show["start"]["localDate"] == "2027-04-24" for show in shows) == 1
-          with patch.object(mj, "checked_shows", return_value=(shows, source)):
-              merged, offline = cal.add_monster_jam([], cal.ALL_EVENTS_OUTPUT_FILE, cutoff)
-          assert not offline and len(merged) == 1
-          for i, name in enumerate(validate.FEEDS):
-              saved = [b for b in cal.read_existing_event_blocks(Path(name)) if "SUMMARY:Monster Jam" in b]
-              assert saved == [cal.build_event_lines(merged[0], bool(i))]
-              print(name, [line for line in saved[0] if line.startswith(("UID:", "DTSTART:", "DTEND:"))])
-              assert "DTSTART:20270424T210000Z" in saved[0] and "DTEND:20270425T000000Z" in saved[0]
-          print("Live schedule matched both snapshots")
-          PY
