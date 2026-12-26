@@ -31,3 +31,13 @@ jobs:
 
       - name: Validate existing published ICS snapshots
         run: python validate_ics.py
+
+      - name: Verify the live Monster Jam schedule on this draft
+        run: |
+          python - <<'PY'
+          from datetime import date
+          import monster_jam
+          shows = monster_jam.fetch_shows(date.today())
+          print("Official MetLife performances", [(x["start"], x["url"]) for x in shows])
+          assert [s["start"]["dateTime"] for s in shows].count("2027-04-24T21:00:00Z") == 1
+          PY
