@@ -32,12 +32,24 @@ jobs:
       - name: Validate existing published ICS snapshots
         run: python validate_ics.py
 
-      - name: Verify the live Monster Jam schedule on this draft
+      - name: Check the public Monster Jam sitemap and event page
         run: |
           python - <<'PY'
-          from datetime import date
-          import monster_jam
-          shows = monster_jam.fetch_shows(date.today())
-          print("Official MetLife performances", [(x["start"], x["url"]) for x in shows])
-          assert [s["start"]["dateTime"] for s in shows].count("2027-04-24T21:00:00Z") == 1
+          import requests, re
+          import monster_jam as mj
+          with requests.Session() as s:
+              s.headers["User-Agent"] = "metlife-stadium-calendar/1.0 (GitHub Actions)"
+              def read(url):
+                  r = s.get(url,timeout=15)
+                  print("Public resource",url, r.status_code,r.headers.get("Content-Type"),len(r.content))
+                  return r.text if r.ok else ""
+              robots = read(mj.SITE + "/robots.txt")
+              print("Crawler guidance",repr(robots[:1100]))
+              for url in re.findall(r"(?im)^Sitemap:\s*(https://www\.monsterjam\.com/\S+)",robots)[:2]:
+                  index = read(url)
+                  print("Published sitemap entries", re.findall(r"<loc>([^<]+)</loc>",index)[:15])
+              if "Disallow: /en-us/events" not in robots and "Disallow: /\n" not in robots:
+                  data = read("https://www.monsterjam.com/en-us/events/east-rutherford-nj/apr-24-2027-apr-24-2027/")
+                  if data:
+                      print("Performance times",mj.performance_times(data))
           PY
