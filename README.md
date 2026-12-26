@@ -2,7 +2,7 @@
 
 Automatically generated iCalendar feeds for events at MetLife Stadium in East Rutherford, New Jersey.
 
-The calendars are updated twice daily using the Ticketmaster Discovery API and published through GitHub Pages.
+The calendars update twice daily using Ticketmaster and a separate Monster Jam schedule check. GitHub Pages publishes both subscriptions.
 
 ## Calendar Feeds
 
@@ -58,9 +58,10 @@ The workflow:
 
 1. Runs offline regression tests.
 2. Fetches and checks Ticketmaster event data, excluding ancillary listings.
-3. Generates both calendar feeds using existing historical caches.
-4. Validates both `.ics` files for format and event consistency.
-5. Commits only if a calendar actually changes.
+3. Checks Monster Jam's schedule once for both feeds and matches performances to Ticketmaster.
+4. Generates both calendar feeds using existing historical caches.
+5. Validates both `.ics` files for format and event consistency.
+6. Commits only if a calendar actually changes.
 
 A separate **Test MetLife Stadium Calendar** workflow checks pull requests targeting `main`. It does not contact Ticketmaster or publish feeds. Tests may also be run locally using `python -m unittest -v test_metlife`.
 
@@ -68,7 +69,7 @@ A separate **Test MetLife Stadium Calendar** workflow checks pull requests targe
 
 - Time zone: `America/New_York`
 - Location: `MetLife Stadium`
-- Timed events use the published Ticketmaster start time.
+- Timed events use the published Ticketmaster start time when available.
 - Events with a known date but no confirmed start time are created as all-day events.
 - Sports events normally use a 3-hour duration.
 - NJSIAA multi-game high-school football championship dates are recognized across calendar years. They use a **12-hour estimated window** from Ticketmaster's advertised start when the day's individual kickoff schedule is not available. Specific verified date-by-date times can override this estimate (as for November 28–29, 2026). Ordinary football games keep their 3-hour duration.
@@ -76,8 +77,14 @@ A separate **Test MetLife Stadium Calendar** workflow checks pull requests targe
 - Other timed events default to a 4-hour duration.
 - Stable event IDs are used so updates modify existing calendar entries rather than creating duplicates.
 
-## Source
+## Monster Jam
 
-Event data is provided by the Ticketmaster Discovery API.
+Each update looks for East Rutherford dates on the [official tour schedule](https://www.monsterjam.com/en-us/tickets/). It verifies the venue and reads the local performance starts. Doors, Pit Party, Trackside, VIP upgrades and other add-ons do not get separate events. Monster Energy AMA Supercross remains a separate event.
+
+The official website sometimes returns HTTP 403 to GitHub Actions. If the site is unavailable or its format changes, the run logs a warning and checks [GreenFlag TV's Monster Jam calendar](https://www.greenflagtv.com/calendars/monster-jam/) for MetLife Stadium in East Rutherford. A date with no firm start appears as an all-day event. The backup preserves previously confirmed official times. If both checks fail, the calendars keep published upcoming performances while Ticketmaster updates continue. The usual seven-day retention still applies.
+
+Ticketmaster takes priority for the same local date and performance. Matches use a known Ticketmaster ID or the closest local start on that date, with each show matched once. Separate performances keep separate calendar UIDs. When the source or time changes, the previous UID is recovered from All Events. The Ticketmaster completeness check uses actual Ticketmaster IDs and ignores supplemental-only performances.
+
+## Publishing
 
 GitHub Pages hosts the generated `.ics` subscription feeds.
