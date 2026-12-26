@@ -32,24 +32,17 @@ jobs:
       - name: Validate existing published ICS snapshots
         run: python validate_ics.py
 
-      - name: Check the public Monster Jam sitemap and event page
+      - name: Verify the schedule as rendered in Chrome
         run: |
           python - <<'PY'
-          import requests, re
-          import monster_jam as mj
-          with requests.Session() as s:
-              s.headers["User-Agent"] = "metlife-stadium-calendar/1.0 (GitHub Actions)"
-              def read(url):
-                  r = s.get(url,timeout=15)
-                  print("Public resource",url, r.status_code,r.headers.get("Content-Type"),len(r.content))
-                  return r.text if r.ok else ""
-              robots = read(mj.SITE + "/robots.txt")
-              print("Crawler guidance",repr(robots[:1100]))
-              for url in re.findall(r"(?im)^Sitemap:\s*(https://www\.monsterjam\.com/\S+)",robots)[:2]:
-                  index = read(url)
-                  print("Published sitemap entries", re.findall(r"<loc>([^<]+)</loc>",index)[:15])
-              if "Disallow: /en-us/events" not in robots and "Disallow: /\n" not in robots:
-                  data = read("https://www.monsterjam.com/en-us/events/east-rutherford-nj/apr-24-2027-apr-24-2027/")
-                  if data:
-                      print("Performance times",mj.performance_times(data))
+          import subprocess, re, monster_jam as mj
+          from datetime import date
+          def rendered(session, url):
+              p = subprocess.run(["google-chrome", "--headless", "--disable-dev-shm-usage", "--dump-dom", "--timeout=15000", url], capture_output=True, text=True, timeout=40)
+              title = re.search("<title[^>]*>(.*?)</title>",p.stdout,re.S)
+              print("Rendered page",url,p.returncode,len(p.stdout),repr(title[1][:100]) if title else p.stderr[:180])
+              return p.stdout
+          mj.download = rendered
+          shows=mj.fetch_shows(date.today())
+          print("MetLife show starts", [s["start"] for s in shows])
           PY
