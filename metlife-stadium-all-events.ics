@@ -9,19 +9,6 @@ X-WR-CALDESC:All legitimate public events at MetLife Stadium.
 REFRESH-INTERVAL;VALUE=DURATION:P1D
 X-PUBLISHED-TTL:P1D
 BEGIN:VEVENT
-UID:metlife-all-k7vGF_a6eRmZe@github-calendar
-DTSTAMP:20260905T120000Z
-SUMMARY:Cleveland Browns @ New York Giants
-LOCATION:MetLife Stadium
-DESCRIPTION:MetLife Stadium event.\n\nCategory: Sports / Football / NFL.\n\
- nSource: https://www.ticketmaster.com/new-york-giants-vs-cleveland-browns-
- east-rutherford-new-jersey-12-20-2026/event/00006491C2BEE002
-URL:https://www.ticketmaster.com/new-york-giants-vs-cleveland-browns-east-r
- utherford-new-jersey-12-20-2026/event/00006491C2BEE002
-DTSTART:20261220T180000Z
-DTEND:20261220T210000Z
-END:VEVENT
-BEGIN:VEVENT
 UID:metlife-all-k7vGF_FN-qYMW@github-calendar
 DTSTAMP:20260905T120000Z
 SUMMARY:New England Patriots @ New York Jets
